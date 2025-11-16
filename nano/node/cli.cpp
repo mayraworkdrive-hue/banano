@@ -36,7 +36,7 @@ std::string nano::error_cli_messages::message (int ev) const
 		case nano::error_cli::reading_config:
 			return "Config file read error";
 		case nano::error_cli::ambiguous_pruning_voting_options:
-			return "Flag --enable_pruning and --enable_voting in node config cannot be used together";
+			return "Flag --enable_pruning and enable_voting in node config cannot be used together";
 	}
 
 	return "Invalid error code";
@@ -75,6 +75,9 @@ void nano::add_node_options (boost::program_options::options_description & descr
 	("wallet_destroy", "Destroys <wallet> and all keys it contains")
 	("wallet_import", "Imports keys in <file> using <password> in to <wallet>")
 	("wallet_list", "Dumps wallet IDs and public keys")
+	("timestamps_import", "Imports a CSV file, overwriting the timestamps recorded in the database (warning: high resource usage).")
+	("timestamps_export", "Writes a CSV file with the local timestamp recorded for each hash with timestamp in the database.")
+	("timestamps_update_frontiers", "Updates the 'modified' timestamp of each account chain with the stamps of each frontier")
 	("wallet_remove", "Remove <account> from <wallet>")
 	("wallet_representative_get", "Prints default representative for <wallet>")
 	("wallet_representative_set", "Set <account> as default representative for <wallet>")
@@ -85,6 +88,8 @@ void nano::add_node_options (boost::program_options::options_description & descr
 	("file", boost::program_options::value<std::string> (), "Defines <file> for other commands")
 	("key", boost::program_options::value<std::string> (), "Defines the <key> for other commands, hex")
 	("seed", boost::program_options::value<std::string> (), "Defines the <seed> for other commands, hex")
+	("start_timestamp", boost::program_options::value<std::string> (), "Defines <start_timestamp> for other commands")
+	("end_timestamp", boost::program_options::value<std::string> (), "Defines <start_timestamp> for other commands")
 	("password", boost::program_options::value<std::string> (), "Defines <password> for other commands")
 	("wallet", boost::program_options::value<std::string> (), "Defines <wallet> for other commands")
 	("force", boost::program_options::value<bool>(), "Bool to force command if allowed")
@@ -127,7 +132,6 @@ void nano::add_node_flag_options (boost::program_options::options_description & 
 		("inactive_votes_cache_size", boost::program_options::value<std::size_t>(), "Increase cached votes without active elections size, default 16384")
 		("vote_processor_capacity", boost::program_options::value<std::size_t>(), "Vote processor queue size before dropping votes, default 144k")
 		("disable_large_votes", boost::program_options::value<bool>(), "Disable large votes")
-		("skip_consistency_check", "Skip ledger consistency check on startup, this is not recommended and should only be used for testing or recovery purposes")
 		;
 	// clang-format on
 }
@@ -193,10 +197,6 @@ std::error_code nano::update_flags (nano::node_flags & flags_a, boost::program_o
 	{
 		nano::network::confirm_req_hashes_max = 7;
 		nano::network::confirm_ack_hashes_max = 12;
-	}
-	if (vm.contains ("skip_consistency_check"))
-	{
-		flags_a.generate_cache.consistency_check = false;
 	}
 	// Config overriding
 	auto config (vm.find ("config"));
@@ -1416,6 +1416,244 @@ std::error_code nano::handle_node_options (boost::program_options::variables_map
 			std::cerr << "wallet_representative_set requires one <wallet> option\n";
 			ec = nano::error_cli::invalid_arguments;
 		}
+	}
+	else if (vm.count ("timestamps_import") == 1)
+	{
+		if (vm.count ("file") == 1)
+		{
+			auto node_flags = nano::inactive_node_flag_defaults ();
+			node_flags.read_only = false;
+			nano::update_flags (node_flags, vm);
+			nano::inactive_node node (data_path, node_flags);
+			if (!node.node->init_error ())
+			{
+				std::string filename (vm["file"].as<std::string> ());
+				std::ifstream stream;
+				stream.open (filename.c_str ());
+				if (!stream.fail ())
+				{
+					std::cout << "Importing timestamps from " << filename << std::endl;
+					std::cout << "This may take a while..." << std::endl;
+
+					std::filesystem::path data_path = vm.count ("data_path") ? std::filesystem::path (vm["data_path"].as<std::string> ()) : nano::working_path ();
+					auto transaction (node.node->store.tx_begin_read ());
+					std::vector<std::pair<nano::block_hash, uint64_t>> pairs;
+					pairs.reserve (node.node->store.block.count (transaction));
+
+					std::cout << "Reading file..." << std::endl;
+					std::stringstream contents;
+					contents << stream.rdbuf ();
+					std::string line, hash, timestamp;
+					try
+					{
+						while (std::getline (contents, line, '\n'))
+						{
+							std::istringstream liness (line);
+							if (std::getline (liness, hash, ',') && std::getline (liness, timestamp, ','))
+							{
+								pairs.push_back (std::make_pair (nano::block_hash (hash), std::stoull (timestamp)));
+							}
+							else
+							{
+								std::cerr << "Failure while reading the file, in line " << pairs.size () + 1 << std::endl;
+								ec = nano::error_cli::generic;
+								break;
+							}
+						}
+					}
+					catch (const std::invalid_argument & ex)
+					{
+						std::cerr << "Failure while reading the file, timestamp is invalid in line " << pairs.size () + 1 << std::endl;
+						ec = nano::error_cli::generic;
+					}
+					catch (const std::out_of_range & ex)
+					{
+						std::cerr << "Failure while reading the file, timestamp is invalid in line " << pairs.size () + 1 << std::endl;
+						ec = nano::error_cli::generic;
+					}
+					catch (...)
+					{
+						std::cerr << "Unknown error while reading the file, in line " << pairs.size () + 1 << std::endl;
+						ec = nano::error_cli::generic;
+					}
+
+					stream.close ();
+					if (!ec)
+					{
+						std::cout << "Upgrading database..." << std::endl;
+
+						auto block_count (pairs.size ());
+						std::cout << block_count << " block_count" << std::endl;
+
+						size_t count{ 0 };
+
+						size_t updated{ 0 };
+
+						size_t matched{ 0 };
+
+						size_t step (std::max<size_t> (10, std::pow (10.0f, std::floor (std::log10 (block_count / 10.0)))));
+						std::cout << "progress every " << step << " blocks..." << std::endl;
+
+						for (auto i (pairs.begin ()), n (pairs.end ()); i != n; ++i, ++count)
+						{
+							auto transaction (node.node->store.tx_begin_write ());
+							auto block (node.node->store.block.get (transaction, i->first));
+							if (block)
+							{
+								auto sideband_with_stamp = block->sideband ();
+								if (sideband_with_stamp.timestamp != i->second)
+								{
+									sideband_with_stamp.timestamp = i->second;
+									block->sideband_set (sideband_with_stamp);
+									node.node->store.block.put (transaction, i->first, *block);
+									transaction.commit ();
+									updated++;
+								}
+								else
+								{
+									matched++;
+								}
+
+								if (count > 0 && count % step == 0 || count == block_count)
+								{
+									std::cout << count << "/" << block_count << " updated:" << updated << " matched:" << matched << std::endl;
+								}
+							}
+							else
+							{
+								std::cerr << "Skipping hash not in database: " << i->first.to_string () << std::endl;
+							}
+						}
+						std::cout << "Completed importing timestamps" << std::endl;
+					}
+				}
+				else
+				{
+					std::cerr << "Unable to open <file>\n";
+					ec = nano::error_cli::invalid_arguments;
+				}
+			}
+			else
+			{
+				database_write_lock_error (ec);
+			}
+		}
+		else
+		{
+			std::cerr << "timestamps_import requires one <file> option\n";
+			ec = nano::error_cli::invalid_arguments;
+		}
+	}
+	else if (vm.count ("timestamps_export") == 1)
+	{
+		auto inactive_node = nano::default_inactive_node (data_path, vm);
+
+		std::filesystem::path data_path = vm.count ("data_path") ? std::filesystem::path (vm["data_path"].as<std::string> ()) : nano::working_path ();
+		auto timestamps_path = data_path / "timestamps.csv";
+
+		uint64_t start_timestamp = nano::vote::timestamp_min;
+		uint64_t end_timestamp = nano::vote::timestamp_max;
+		if (vm.count ("start_timestamp") == 1)
+		{
+			std::string start_timestamp_str (vm["start_timestamp"].as<std::string> ());
+			start_timestamp = boost::lexical_cast<uint64_t> (start_timestamp_str);
+		}
+		if (vm.count ("end_timestamp") == 1)
+		{
+			std::string end_timestamp_str (vm["end_timestamp"].as<std::string> ());
+			end_timestamp = boost::lexical_cast<uint64_t> (end_timestamp_str);
+		}
+
+		std::cout << "Exporting timestamps in " << data_path << std::endl;
+		std::cout << "This may take a while..." << std::endl;
+
+		auto transaction (inactive_node->node->store.tx_begin_read ());
+
+		auto accounts (inactive_node->node->store.account.count (transaction));
+		std::cout << accounts << " accounts" << std::endl;
+
+		if (accounts > 0)
+		{
+			size_t count{ 0 };
+
+			size_t step (std::max<size_t> (10, std::pow (10.0f, std::floor (std::log10 (accounts / 10.0)))));
+			std::cout << "progress reported every " << step << " accounts..." << std::endl;
+
+			std::vector<std::pair<nano::block_hash, uint64_t>> pairs;
+			pairs.reserve (inactive_node->node->store.block.count (transaction));
+
+			std::cout << "Reading database..." << std::endl;
+
+			for (auto i (inactive_node->node->store.account.begin (transaction)), n (inactive_node->node->store.account.end (transaction)); i != n; ++i, ++count)
+			{
+				auto hash (i->second.head);
+				auto block (inactive_node->node->store.block.get (transaction, hash));
+				while (block != nullptr)
+				{
+					if ((block->sideband ().timestamp >= start_timestamp)
+					&& (block->sideband ().timestamp <= end_timestamp))
+					{
+						pairs.push_back (std::make_pair (hash, block->sideband ().timestamp));
+					}
+					hash = block->previous ();
+					block = inactive_node->node->store.block.get (transaction, hash);
+				}
+				if (count > 0 && count % step == 0 || count == accounts)
+				{
+					std::cout << count << "/" << accounts << std::endl;
+				}
+			}
+			if (pairs.empty ())
+			{
+				std::cout << "No timestamps found in the database" << std::endl;
+			}
+			else
+			{
+				try
+				{
+					std::ofstream stream{ timestamps_path };
+					std::cout << "Writing to file..." << std::endl;
+					for (auto & pair : pairs)
+					{
+						stream << pair.first.to_string () << "," << pair.second << std::endl;
+					}
+					std::cout << "Completed exporting timestamps, the file can be found in " << timestamps_path << std::endl;
+				}
+				catch (const std::filesystem::filesystem_error & ex)
+				{
+					std::cerr << "Timestamps export failed during a file operation: " << ex.what () << std::endl;
+				}
+				catch (...)
+				{
+					std::cerr << "Timestamps export failed (unknown reason)" << std::endl;
+				}
+			}
+		}
+		else
+		{
+			std::cout << "Empty database" << std::endl;
+		}
+	}
+	else if (vm.count ("timestamps_update_frontiers") == 1)
+	{
+		std::cout << "Not SUppported, timestamps are read only" << std::endl;
+		/*
+
+		auto inactive_node = nano::default_inactive_node (data_path, vm);
+
+		std::filesystem::path data_path = vm.count ("data_path") ? std::filesystem::path (vm["data_path"].as<std::string> ()) : nano::working_path ();
+
+		std::cout << "Updating account information..." << std::endl;
+
+		auto transaction (inactive_node->node->store.tx_begin_write ());
+
+		for (auto i (inactive_node->node->store.account.begin (transaction)), n (inactive_node->node->store.account.end (transaction)); i != n; ++i)
+		{
+			auto block (inactive_node->node->store.block.get (transaction, i->second.head));
+			i->second.modified = block->sideband ().timestamp;
+			inactive_node->node->store.account.put (transaction, i->first, i->second);
+		}
+		*/
 	}
 	else
 	{
