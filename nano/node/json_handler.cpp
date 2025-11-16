@@ -1,6 +1,7 @@
 #include <nano/lib/block_type.hpp>
 #include <nano/lib/blocks.hpp>
 #include <nano/lib/config.hpp>
+#include <nano/lib/convert.hpp>
 #include <nano/lib/json_error_response.hpp>
 #include <nano/lib/jsonconfig.hpp>
 #include <nano/lib/stats_sinks.hpp>
@@ -111,6 +112,30 @@ void nano::json_handler::process_request (bool unsafe_a)
 				request.put ("head", request.get<std::string> ("hash"));
 				account_history ();
 			}
+			else if (action == "knano_from_raw" || action == "banoshi_from_raw")
+			{
+				mnano_from_raw (nano::banoshi_ratio);
+			}
+			else if (action == "knano_to_raw" || action == "banoshi_to_raw")
+			{
+				mnano_to_raw (nano::banoshi_ratio);
+			}
+			else if (action == "raw_from_raw")
+			{
+				mnano_from_raw (nano::RAW_ratio);
+			}
+			else if (action == "raw_to_raw")
+			{
+				mnano_to_raw (nano::RAW_ratio);
+			}
+			else if (action == "mnano_from_raw" || action == "ban_from_raw")
+			{
+				mnano_from_raw ();
+			}
+			else if (action == "mnano_to_raw" || action == "ban_to_raw")
+			{
+				mnano_to_raw ();
+			}
 			else if (action == "nano_to_raw")
 			{
 				nano_to_raw ();
@@ -118,6 +143,18 @@ void nano::json_handler::process_request (bool unsafe_a)
 			else if (action == "raw_to_nano")
 			{
 				raw_to_nano ();
+			}
+			else if (action == "raw_to_dec")
+			{
+				raw_to_dec ();
+			}
+			else if (action == "representatives_decimal_millions")
+			{
+				representatives_decimal_millions ();
+			}
+			else if (action == "delegators_decimal")
+			{
+				delegators_decimal ();
 			}
 			else if (action == "password_valid")
 			{
@@ -520,8 +557,11 @@ void nano::json_handler::account_balance ()
 		bool const include_only_confirmed = request.get<bool> ("include_only_confirmed", true);
 		auto balance (node.balance_pending (account, include_only_confirmed));
 		response_l.put ("balance", balance.first.convert_to<std::string> ());
+		response_l.put ("balance_decimal", convert_raw_to_dec (balance.first.convert_to<std::string> ()));
 		response_l.put ("pending", balance.second.convert_to<std::string> ());
+		response_l.put ("pending_decimal", convert_raw_to_dec (balance.second.convert_to<std::string> ()));
 		response_l.put ("receivable", balance.second.convert_to<std::string> ());
+		response_l.put ("receivable_decimal", convert_raw_to_dec (balance.second.convert_to<std::string> ()));
 	}
 	response_errors ();
 }
@@ -621,6 +661,7 @@ void nano::json_handler::account_info ()
 			std::string balance = balance_l.to_string_dec ();
 
 			response_l.put ("balance", balance);
+			response_l.put ("balance_decimal", convert_raw_to_dec (balance));
 
 			nano::amount confirmed_balance_l;
 			if (include_confirmed)
@@ -636,6 +677,7 @@ void nano::json_handler::account_info ()
 				}
 				std::string confirmed_balance = confirmed_balance_l.to_string_dec ();
 				response_l.put ("confirmed_balance", confirmed_balance);
+				response_l.put ("confirmed_balance_decimal", convert_raw_to_dec (confirmed_balance));
 			}
 
 			response_l.put ("modified_timestamp", std::to_string (info.modified));
@@ -682,18 +724,23 @@ void nano::json_handler::account_info ()
 			{
 				auto account_weight (node.ledger.weight_exact (transaction, account));
 				response_l.put ("weight", account_weight.convert_to<std::string> ());
+				response_l.put ("weight_decimal", convert_raw_to_dec (account_weight.convert_to<std::string> ()));
+				response_l.put ("weight_decimal_millions", convert_raw_to_dec (account_weight.convert_to<std::string> (), nano::MBAN_ratio));
 			}
 			if (receivable)
 			{
 				auto account_receivable = node.ledger.account_receivable (transaction, account);
 				response_l.put ("pending", account_receivable.convert_to<std::string> ());
+				response_l.put ("pending_decimal", convert_raw_to_dec (account_receivable.convert_to<std::string> ()));
 				response_l.put ("receivable", account_receivable.convert_to<std::string> ());
+				response_l.put ("receivable_decimal", convert_raw_to_dec (account_receivable.convert_to<std::string> ()));
 
 				if (include_confirmed)
 				{
 					auto account_receivable = node.ledger.account_receivable (transaction, account, true);
 					response_l.put ("confirmed_pending", account_receivable.convert_to<std::string> ());
 					response_l.put ("confirmed_receivable", account_receivable.convert_to<std::string> ());
+					response_l.put ("confirmed_pending_decimal", convert_raw_to_dec (account_receivable.convert_to<std::string> ()));
 				}
 			}
 		}
@@ -876,6 +923,7 @@ void nano::json_handler::account_weight ()
 	{
 		auto balance (node.weight (account));
 		response_l.put ("weight", balance.convert_to<std::string> ());
+		response_l.put ("weight_decimal", convert_raw_to_dec (balance.convert_to<std::string> ()));
 	}
 	response_errors ();
 }
@@ -894,8 +942,11 @@ void nano::json_handler::accounts_balances ()
 			bool const include_only_confirmed = request.get<bool> ("include_only_confirmed", true);
 			auto balance = node.balance_pending (account, include_only_confirmed);
 			entry.put ("balance", balance.first.convert_to<std::string> ());
+			entry.put ("balance_decimal", convert_raw_to_dec (balance.first.convert_to<std::string> ()));
 			entry.put ("pending", balance.second.convert_to<std::string> ());
+			entry.put ("balance_decimal", convert_raw_to_dec (balance.second.convert_to<std::string> ()));
 			entry.put ("receivable", balance.second.convert_to<std::string> ());
+			entry.put ("receivable_decimal", convert_raw_to_dec (balance.second.convert_to<std::string> ()));
 			balances.put_child (account_from_request.second.data (), entry);
 			continue;
 		}
@@ -1050,6 +1101,7 @@ void nano::json_handler::accounts_receivable ()
 							{
 								boost::property_tree::ptree pending_tree;
 								pending_tree.put ("amount", info.amount.number ().convert_to<std::string> ());
+								pending_tree.put ("amount_decimal", convert_raw_to_dec (info.amount.number ().convert_to<std::string> ()));
 								pending_tree.put ("source", info.source.to_account ());
 								peers_l.add_child (key.hash.to_string (), pending_tree);
 							}
@@ -1152,9 +1204,11 @@ void nano::json_handler::block_info ()
 			if (amount)
 			{
 				response_l.put ("amount", amount.value ().number ().convert_to<std::string> ());
+				response_l.put ("amount_decimal", convert_raw_to_dec (amount.value ().number ().convert_to<std::string> ()));
 			}
 			auto balance = block->balance ();
 			response_l.put ("balance", balance.number ().convert_to<std::string> ());
+			response_l.put ("balance_decimal", convert_raw_to_dec (balance.number ().convert_to<std::string> ()));
 			response_l.put ("height", std::to_string (block->sideband ().height));
 			response_l.put ("local_timestamp", std::to_string (block->sideband ().timestamp));
 			response_l.put ("successor", block->sideband ().successor.to_string ());
@@ -1322,9 +1376,11 @@ void nano::json_handler::blocks_info ()
 					if (amount)
 					{
 						entry.put ("amount", amount.value ().number ().convert_to<std::string> ());
+						entry.put ("amount_decimal", convert_raw_to_dec (amount.value ().number ().convert_to<std::string> ()));
 					}
 					auto balance = block->balance ();
 					entry.put ("balance", balance.number ().convert_to<std::string> ());
+					entry.put ("balance_decimal", convert_raw_to_dec (balance.number ().convert_to<std::string> ()));
 					entry.put ("height", std::to_string (block->sideband ().height));
 					entry.put ("local_timestamp", std::to_string (block->sideband ().timestamp));
 					entry.put ("successor", block->sideband ().successor.to_string ());
@@ -2071,6 +2127,7 @@ void nano::json_handler::confirmation_history ()
 				election.put ("duration", status.election_duration.count ());
 				election.put ("time", status.election_end.count ());
 				election.put ("tally", status.tally.to_string_dec ());
+				election.put ("tally_decimal", convert_raw_to_dec (status.tally.to_string_dec ()));
 				election.add ("final", status.final_tally.to_string_dec ());
 				election.put ("blocks", std::to_string (status.block_count));
 				election.put ("voters", std::to_string (status.voter_count));
@@ -2112,6 +2169,7 @@ void nano::json_handler::confirmation_info ()
 			{
 				boost::property_tree::ptree entry;
 				entry.put ("tally", tally.convert_to<std::string> ());
+				entry.put ("tally_decimal", convert_raw_to_dec (tally.convert_to<std::string> ()));
 				total += tally;
 				if (contents)
 				{
@@ -2162,7 +2220,9 @@ void nano::json_handler::confirmation_info ()
 				blocks.add_child ((block->hash ()).to_string (), entry);
 			}
 			response_l.put ("total_tally", total.convert_to<std::string> ());
+			response_l.put ("total_tally_decimal", convert_raw_to_dec (total.convert_to<std::string> ()));
 			response_l.put ("final_tally", info.status.final_tally.to_string_dec ());
+			// response_l.put ("final_tally_decimal", info.status.final_tally.to_string_dec ());
 			response_l.add_child ("blocks", blocks);
 		}
 		else
@@ -2180,11 +2240,16 @@ void nano::json_handler::confirmation_info ()
 void nano::json_handler::confirmation_quorum ()
 {
 	response_l.put ("quorum_delta", node.online_reps.delta ().convert_to<std::string> ());
+	response_l.put ("quorum_delta_decimal", convert_raw_to_dec (node.online_reps.delta ().convert_to<std::string> ()));
 	response_l.put ("online_weight_quorum_percent", std::to_string (node.online_reps.online_weight_quorum));
 	response_l.put ("online_weight_minimum", node.config.online_weight_minimum.to_string_dec ());
+	response_l.put ("online_weight_minimum_decimal", convert_raw_to_dec (node.config.online_weight_minimum.to_string_dec ()));
 	response_l.put ("online_stake_total", node.online_reps.online ().convert_to<std::string> ());
+	response_l.put ("online_stake_total_decimal", convert_raw_to_dec (node.online_reps.online ().convert_to<std::string> ()));
 	response_l.put ("trended_stake_total", node.online_reps.trended ().convert_to<std::string> ());
+	response_l.put ("trended_stake_total_decimal", convert_raw_to_dec (node.online_reps.trended ().convert_to<std::string> ()));
 	response_l.put ("peers_stake_total", node.rep_crawler.total_weight ().convert_to<std::string> ());
+	response_l.put ("peers_stake_total_decimal", convert_raw_to_dec (node.rep_crawler.total_weight ().convert_to<std::string> ()));
 	if (request.get<bool> ("peer_details", false))
 	{
 		boost::property_tree::ptree peers;
@@ -2279,6 +2344,44 @@ void nano::json_handler::delegators ()
 		response_l.add_child ("delegators", delegators);
 	}
 	response_errors ();
+}
+
+void nano::json_handler::delegators_decimal ()
+{
+	/*
+	auto representative (account_impl ());
+	auto count (count_optional_impl (1024));
+	auto threshold (threshold_optional_impl ());
+	auto start_account_text (request.get_optional<std::string> ("start"));
+
+	nano::account start_account{};
+	if (!ec && start_account_text.is_initialized ())
+	{
+		start_account = account_impl (start_account_text.get ());
+	}
+
+	if (!ec)
+	{
+		auto transaction (node.store.tx_begin_read ());
+		boost::property_tree::ptree delegators;
+		for (auto i (node.store.account.begin (transaction, start_account.number () + 1)), n (node.store.account.end (transaction)); i != n && delegators.size () < count; ++i)
+		{
+			nano::account_info const & info (i->second);
+			if (info.representative == representative)
+			{
+				if (info.balance.number () >= threshold.number ())
+				{
+					std::string balance;
+					nano::uint128_union (info.balance).encode_dec (balance);
+					nano::account const & delegator (i->first);
+					delegators.put (delegator.to_account (), convert_raw_to_dec (balance));
+				}
+			}
+		}
+		response_l.add_child ("delegators", delegators);
+	}
+	response_errors ();
+	*/
 }
 
 void nano::json_handler::delegators_count ()
@@ -2443,11 +2546,13 @@ public:
 		if (amount)
 		{
 			tree.put ("amount", amount.value ().number ().convert_to<std::string> ());
+			tree.put ("amount_decimal", convert_raw_to_dec (amount.value ().number ().convert_to<std::string> ()));
 		}
 		if (raw)
 		{
 			tree.put ("destination", account);
 			tree.put ("balance", block_a.hashables.balance.to_string_dec ());
+			tree.put ("balance_decimal", convert_raw_to_dec (block_a.hashables.balance.to_string_dec ()));
 			tree.put ("previous", block_a.hashables.previous.to_string ());
 		}
 	}
@@ -2463,6 +2568,7 @@ public:
 				tree.put ("account", source_account.value ().to_account ());
 			}
 			tree.put ("amount", amount.value ().number ().convert_to<std::string> ());
+			tree.put ("amount_decimal", convert_raw_to_dec (amount.value ().number ().convert_to<std::string> ()));
 		}
 		if (raw)
 		{
@@ -2496,12 +2602,14 @@ public:
 					tree.put ("account", source_account.value ().to_account ());
 				}
 				tree.put ("amount", amount.value ().number ().convert_to<std::string> ());
+				tree.put ("amount_decimal", convert_raw_to_dec (amount.value ().number ().convert_to<std::string> ()));
 			}
 		}
 		else
 		{
 			tree.put ("account", handler.node.ledger.constants.genesis->account ().to_account ());
 			tree.put ("amount", nano::dev::constants.genesis_amount.convert_to<std::string> ());
+			tree.put ("amount_decimal", convert_raw_to_dec (nano::dev::constants.genesis_amount.convert_to<std::string> ()));
 		}
 	}
 	void change_block (nano::change_block const & block_a)
@@ -2521,6 +2629,7 @@ public:
 			tree.put ("representative", block_a.hashables.representative.to_account ());
 			tree.put ("link", block_a.hashables.link.to_string ());
 			tree.put ("balance", block_a.hashables.balance.to_string_dec ());
+			tree.put ("balance_decimal", convert_raw_to_dec (block_a.hashables.balance.to_string_dec ()));
 			tree.put ("previous", block_a.hashables.previous.to_string ());
 		}
 		auto balance (block_a.hashables.balance.number ());
@@ -2555,6 +2664,7 @@ public:
 			}
 			tree.put ("account", block_a.hashables.link.to_account ());
 			tree.put ("amount", (previous_balance.number () - balance).convert_to<std::string> ());
+			tree.put ("amount_decimal", convert_raw_to_dec ((previous_balance.number () - balance).convert_to<std::string> ()));
 		}
 		else
 		{
@@ -2594,6 +2704,7 @@ public:
 					tree.put ("account", source_account.value ().to_account ());
 				}
 				tree.put ("amount", (balance - previous_balance.number ()).convert_to<std::string> ());
+				tree.put ("amount_decimal", convert_raw_to_dec ((balance - previous_balance.number ()).convert_to<std::string> ()));
 			}
 		}
 	}
@@ -2830,13 +2941,16 @@ void nano::json_handler::ledger ()
 							continue;
 						}
 						response_a.put ("pending", account_receivable.convert_to<std::string> ());
+						response_a.put ("pending_decimal", convert_raw_to_dec (account_receivable.convert_to<std::string> ()));
 						response_a.put ("receivable", account_receivable.convert_to<std::string> ());
+						response_a.put ("receivable_decimal", convert_raw_to_dec (account_receivable.convert_to<std::string> ()));
 					}
 					response_a.put ("frontier", info.head.to_string ());
 					response_a.put ("open_block", info.open_block.to_string ());
 					response_a.put ("representative_block", node.ledger.representative (transaction, info.head).to_string ());
 					std::string balance = nano::uint128_union (info.balance).to_string_dec ();
 					response_a.put ("balance", balance);
+					response_a.put ("balance_decimal", convert_raw_to_dec (balance));
 					response_a.put ("modified_timestamp", std::to_string (info.modified));
 					response_a.put ("block_count", std::to_string (info.block_count));
 					if (representative)
@@ -2847,6 +2961,7 @@ void nano::json_handler::ledger ()
 					{
 						auto account_weight (node.ledger.weight_exact (transaction, account));
 						response_a.put ("weight", account_weight.convert_to<std::string> ());
+						response_a.put ("weight_decimal", convert_raw_to_dec (account_weight.convert_to<std::string> ()));
 					}
 					accounts.push_back (std::make_pair (account.to_account (), response_a));
 				}
@@ -2882,13 +2997,16 @@ void nano::json_handler::ledger ()
 							continue;
 						}
 						response_a.put ("pending", account_receivable.convert_to<std::string> ());
+						response_a.put ("pending_decimal", convert_raw_to_dec (account_receivable.convert_to<std::string> ()));
 						response_a.put ("receivable", account_receivable.convert_to<std::string> ());
+						response_a.put ("receivable_decimal", convert_raw_to_dec (account_receivable.convert_to<std::string> ()));
 					}
 					response_a.put ("frontier", info.head.to_string ());
 					response_a.put ("open_block", info.open_block.to_string ());
 					response_a.put ("representative_block", node.ledger.representative (transaction, info.head).to_string ());
 					std::string balance = (i->first).to_string_dec ();
 					response_a.put ("balance", balance);
+					response_a.put ("balance_decimal", convert_raw_to_dec (balance));
 					response_a.put ("modified_timestamp", std::to_string (info.modified));
 					response_a.put ("block_count", std::to_string (info.block_count));
 					if (representative)
@@ -2899,6 +3017,7 @@ void nano::json_handler::ledger ()
 					{
 						auto account_weight (node.ledger.weight_exact (transaction, account));
 						response_a.put ("weight", account_weight.convert_to<std::string> ());
+						response_a.put ("weight_decimal", convert_raw_to_dec (account_weight.convert_to<std::string> ()));
 					}
 					accounts.push_back (std::make_pair (account.to_account (), response_a));
 				}
@@ -2914,7 +3033,7 @@ void nano::json_handler::nano_to_raw ()
 	auto amount (amount_impl ());
 	if (!ec)
 	{
-		auto result (amount.number () * nano::nano_ratio);
+		auto result (amount.number () * nano::BAN_ratio);
 		if (result > amount.number ())
 		{
 			response_l.put ("amount", result.convert_to<std::string> ());
@@ -2932,7 +3051,7 @@ void nano::json_handler::raw_to_nano ()
 	auto amount (amount_impl ());
 	if (!ec)
 	{
-		auto result (amount.number () / nano::nano_ratio);
+		auto result (amount.number () / nano::BAN_ratio);
 		response_l.put ("amount", result.convert_to<std::string> ());
 	}
 	response_errors ();
@@ -3114,6 +3233,7 @@ void nano::json_handler::receivable ()
 						{
 							boost::property_tree::ptree pending_tree;
 							pending_tree.put ("amount", info.amount.number ().convert_to<std::string> ());
+							pending_tree.put ("amount_decimal", convert_raw_to_dec (info.amount.number ().convert_to<std::string> ()));
 							if (source)
 							{
 								pending_tree.put ("source", info.source.to_account ());
@@ -3623,6 +3743,7 @@ void nano::json_handler::representatives_online ()
 				boost::property_tree::ptree weight_node;
 				auto account_weight (node.ledger.weight (i));
 				weight_node.put ("weight", account_weight.convert_to<std::string> ());
+				weight_node.put ("weight_decimal", convert_raw_to_dec (account_weight.convert_to<std::string> ()));
 				representatives.add_child (i.to_account (), weight_node);
 			}
 			else
@@ -4330,7 +4451,7 @@ void nano::json_handler::version ()
 	response_l.put ("rpc_version", "1");
 	response_l.put ("store_version", std::to_string (node.store_version ()));
 	response_l.put ("protocol_version", std::to_string (node.network_params.network.protocol_version));
-	response_l.put ("node_vendor", boost::str (boost::format ("Nano %1%") % NANO_VERSION_STRING));
+	response_l.put ("node_vendor", boost::str (boost::format ("Banano %1%") % NANO_VERSION_STRING));
 	response_l.put ("store_vendor", node.store.vendor_get ());
 	response_l.put ("network", node.network_params.network.get_current_network_as_string ());
 	response_l.put ("network_identifier", node.network_params.ledger.genesis->hash ().to_string ());
@@ -4459,8 +4580,11 @@ void nano::json_handler::wallet_info ()
 
 		uint32_t deterministic_index (wallet->store.deterministic_index_get (transaction));
 		response_l.put ("balance", balance.convert_to<std::string> ());
+		response_l.put ("balance_decimal", convert_raw_to_dec (balance.convert_to<std::string> ()));
 		response_l.put ("pending", receivable.convert_to<std::string> ());
+		response_l.put ("pending_decimal", convert_raw_to_dec (receivable.convert_to<std::string> ()));
 		response_l.put ("receivable", receivable.convert_to<std::string> ());
+		response_l.put ("receivable_decimal", convert_raw_to_dec (receivable.convert_to<std::string> ()));
 		response_l.put ("accounts_count", std::to_string (count));
 		response_l.put ("accounts_block_count", std::to_string (block_count));
 		response_l.put ("accounts_cemented_block_count", std::to_string (cemented_block_count));
@@ -4490,8 +4614,11 @@ void nano::json_handler::wallet_balances ()
 				boost::property_tree::ptree entry;
 				nano::uint128_t receivable = node.ledger.account_receivable (block_transaction, account);
 				entry.put ("balance", balance.convert_to<std::string> ());
+				entry.put ("balance_decimal", convert_raw_to_dec (balance.convert_to<std::string> ()));
 				entry.put ("pending", receivable.convert_to<std::string> ());
+				entry.put ("pending_decimal", convert_raw_to_dec (receivable.convert_to<std::string> ()));
 				entry.put ("receivable", receivable.convert_to<std::string> ());
+				entry.put ("receivable_decimal", convert_raw_to_dec (receivable.convert_to<std::string> ()));
 				balances.push_back (std::make_pair (account.to_account (), entry));
 			}
 		}
@@ -4751,6 +4878,7 @@ void nano::json_handler::wallet_ledger ()
 					entry.put ("representative_block", node.ledger.representative (block_transaction, info->head).to_string ());
 					std::string balance = nano::uint128_union (info->balance).to_string_dec ();
 					entry.put ("balance", balance);
+					entry.put ("balance_decimal", convert_raw_to_dec (balance));
 					entry.put ("modified_timestamp", std::to_string (info->modified));
 					entry.put ("block_count", std::to_string (info->block_count));
 					if (representative)
@@ -4761,12 +4889,15 @@ void nano::json_handler::wallet_ledger ()
 					{
 						auto account_weight (node.ledger.weight_exact (block_transaction, account));
 						entry.put ("weight", account_weight.convert_to<std::string> ());
+						entry.put ("weight_decimal", convert_raw_to_dec (account_weight.convert_to<std::string> ()));
 					}
 					if (receivable)
 					{
 						auto account_receivable (node.ledger.account_receivable (block_transaction, account));
 						entry.put ("pending", account_receivable.convert_to<std::string> ());
+						entry.put ("pending_decimal", convert_raw_to_dec (account_receivable.convert_to<std::string> ()));
 						entry.put ("receivable", account_receivable.convert_to<std::string> ());
+						entry.put ("receivable_decimal", convert_raw_to_dec (account_receivable.convert_to<std::string> ()));
 					}
 					accounts.push_back (std::make_pair (account.to_account (), entry));
 				}
@@ -4836,6 +4967,7 @@ void nano::json_handler::wallet_receivable ()
 							{
 								boost::property_tree::ptree pending_tree;
 								pending_tree.put ("amount", info.amount.number ().convert_to<std::string> ());
+								pending_tree.put ("amount_decimal", convert_raw_to_dec (info.amount.number ().convert_to<std::string> ()));
 								if (source)
 								{
 									pending_tree.put ("source", info.source.to_account ());
@@ -5275,6 +5407,92 @@ void nano::inprocess_rpc_handler::process_request_v2 (rpc_handler_request_params
 	handler->process_json (reinterpret_cast<uint8_t const *> (body_l.data ()), body_l.size (), response_a);
 }
 
+void nano::json_handler::representatives_decimal_millions ()
+{
+	auto count (count_optional_impl ());
+	if (!ec)
+	{
+		bool const sorting = request.get<bool> ("sorting", false);
+		boost::property_tree::ptree representatives;
+		auto rep_amounts = node.ledger.rep_weights.get_rep_amounts ();
+		if (!sorting) // Simple
+		{
+			std::map<nano::account, nano::uint128_t> ordered (rep_amounts.begin (), rep_amounts.end ());
+			for (auto & rep_amount : rep_amounts)
+			{
+				auto const & account (rep_amount.first);
+				auto const & amount (rep_amount.second);
+				representatives.put (account.to_account (), convert_raw_to_dec (amount.convert_to<std::string> ()));
+
+				if (representatives.size () > count)
+				{
+					break;
+				}
+			}
+		}
+		else // Sorting
+		{
+			std::vector<std::pair<nano::uint128_t, std::string>> representation;
+
+			for (auto & rep_amount : rep_amounts)
+			{
+				auto const & account (rep_amount.first);
+				auto const & amount (rep_amount.second);
+				representation.emplace_back (amount, account.to_account ());
+			}
+			std::sort (representation.begin (), representation.end ());
+			std::reverse (representation.begin (), representation.end ());
+			for (auto i (representation.begin ()), n (representation.end ()); i != n && representatives.size () < count; ++i)
+			{
+				representatives.put (i->second, (i->first).convert_to<std::string> ());
+			}
+		}
+		response_l.add_child ("representatives", representatives);
+	}
+	response_errors ();
+}
+
+void nano::json_handler::mnano_to_raw (nano::uint128_t ratio)
+{
+	auto amount (amount_impl ());
+	response_l.put ("deprecated", "1");
+	if (!ec)
+	{
+		auto result (amount.number () * ratio);
+		if (result > amount.number ())
+		{
+			response_l.put ("amount", result.convert_to<std::string> ());
+		}
+		else
+		{
+			ec = nano::error_common::invalid_amount_big;
+		}
+	}
+	response_errors ();
+}
+
+void nano::json_handler::mnano_from_raw (nano::uint128_t ratio)
+{
+	auto amount (amount_impl ());
+	response_l.put ("deprecated", "1");
+	if (!ec)
+	{
+		auto result (amount.number () / ratio);
+		response_l.put ("amount", result.convert_to<std::string> ());
+	}
+	response_errors ();
+}
+
+void nano::json_handler::raw_to_dec ()
+{
+	auto amount (amount_impl ());
+	if (!ec)
+	{
+		response_l.put ("amount_decimal", convert_raw_to_dec (amount.number ().convert_to<std::string> ()));
+	}
+	response_errors ();
+}
+
 namespace
 {
 void construct_json (nano::container_info_component * component, boost::property_tree::ptree & parent)
@@ -5369,6 +5587,7 @@ ipc_json_handler_no_arg_func_map create_ipc_json_handler_no_arg_func_map ()
 	no_arg_funcs.emplace ("receivable_exists", &nano::json_handler::receivable_exists);
 	no_arg_funcs.emplace ("process", &nano::json_handler::process);
 	no_arg_funcs.emplace ("pruned_exists", &nano::json_handler::pruned_exists);
+	no_arg_funcs.emplace ("raw_to_dec", &nano::json_handler::raw_to_dec);
 	no_arg_funcs.emplace ("receive", &nano::json_handler::receive);
 	no_arg_funcs.emplace ("receive_minimum", &nano::json_handler::receive_minimum);
 	no_arg_funcs.emplace ("receive_minimum_set", &nano::json_handler::receive_minimum_set);

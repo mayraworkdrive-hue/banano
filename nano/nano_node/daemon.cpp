@@ -106,7 +106,7 @@ void nano::daemon::run (std::filesystem::path const & data_path, nano::node_flag
 	try
 	{
 		// This avoids a blank prompt during any node initialization delays
-		logger.info (nano::log::type::daemon, "Starting up Nano node...");
+		logger.info (nano::log::type::daemon, "Starting up Banano node...");
 
 		// Print info about number of logical cores detected, those are used to decide how many IO, worker and signature checker threads to spawn
 		logger.info (nano::log::type::daemon, "Hardware concurrency: {} (configured: {})", std::thread::hardware_concurrency (), nano::hardware_concurrency ());

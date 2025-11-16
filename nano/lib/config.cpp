@@ -33,12 +33,12 @@ uint8_t get_pre_release_node_version ()
 
 void force_nano_dev_network ()
 {
-	nano::network_constants::set_active_network (nano::networks::nano_dev_network);
+	nano::network_constants::set_active_network (nano::networks::banano_dev_network);
 }
 
 bool is_dev_run ()
 {
-	return nano::network_constants::get_active_network () == nano::networks::nano_dev_network;
+	return nano::network_constants::get_active_network () == nano::networks::banano_dev_network;
 }
 
 bool running_within_valgrind ()
@@ -215,13 +215,13 @@ std::string_view nano::to_string (nano::networks network)
 	{
 		case nano::networks::invalid:
 			return "invalid";
-		case nano::networks::nano_beta_network:
+		case nano::networks::banano_beta_network:
 			return "beta";
-		case nano::networks::nano_dev_network:
+		case nano::networks::banano_dev_network:
 			return "dev";
-		case nano::networks::nano_live_network:
+		case nano::networks::banano_live_network:
 			return "live";
-		case nano::networks::nano_test_network:
+		case nano::networks::banano_test_network:
 			return "test";
 			// default case intentionally omitted to cause warnings for unhandled enums
 	}

@@ -2,6 +2,7 @@
 #include <nano/lib/block_type.hpp>
 #include <nano/lib/block_uniquer.hpp>
 #include <nano/lib/blocks.hpp>
+#include <nano/lib/convert.hpp>
 #include <nano/lib/enum_util.hpp>
 #include <nano/lib/memory.hpp>
 #include <nano/lib/numbers.hpp>
@@ -475,6 +476,7 @@ void nano::send_block::serialize_json (boost::property_tree::ptree & tree) const
 	tree.put ("previous", hashables.previous.to_string ());
 	tree.put ("destination", hashables.destination.to_account ());
 	tree.put ("balance", hashables.balance.to_string ());
+	tree.put ("balance_decimal", convert_raw_to_dec (hashables.balance.to_string_dec ()));
 	tree.put ("work", nano::to_string_hex (work));
 	tree.put ("signature", signature.to_string ());
 }
@@ -1412,6 +1414,7 @@ void nano::state_block::serialize_json (boost::property_tree::ptree & tree) cons
 	tree.put ("previous", hashables.previous.to_string ());
 	tree.put ("representative", hashables.representative.to_account ());
 	tree.put ("balance", hashables.balance.to_string_dec ());
+	tree.put ("balance_decimal", convert_raw_to_dec (hashables.balance.to_string_dec ()));
 	tree.put ("link", hashables.link.to_string ());
 	tree.put ("link_as_account", hashables.link.to_account ());
 	tree.put ("signature", signature.to_string ());

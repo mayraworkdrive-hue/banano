@@ -119,7 +119,7 @@ TEST (toml, base_override)
 {
 	std::stringstream ss_base;
 	ss_base << R"toml(
-	        node.peering_port=7075
+	        node.peering_port=7071
 	)toml";
 
 	std::stringstream ss_override;
@@ -163,11 +163,11 @@ TEST (toml, put)
 	nano::tomlconfig config_node;
 	// Overwrite value and add to child node
 	config_node.put ("port", "7074");
-	config_node.put ("port", "7075");
+	config_node.put ("port", "7071");
 	config.put_child ("node", config_node);
 	uint16_t port;
 	config.get_required<uint16_t> ("node.port", port);
-	ASSERT_EQ (port, 7075);
+	ASSERT_EQ (port, 7071);
 	ASSERT_FALSE (config.get_error ());
 }
 
@@ -684,7 +684,7 @@ TEST (toml_config, daemon_config_deserialize_no_defaults)
 
 	[rpc.child_process]
 	enable = true
-	rpc_path = "/dev/nano_rpc"
+	rpc_path = "/dev/banano_rpc"
 	)toml";
 
 	nano::tomlconfig toml;

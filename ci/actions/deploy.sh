@@ -22,8 +22,11 @@ esac
 if [[ -n "${S3_BUILD_DIRECTORY}" ]]; then
     DIRECTORY="${S3_BUILD_DIRECTORY}/${BUILD}"
 else
+if [[ "${GITHUB_REPOSITORY:-}" == "bananocoin/bananode" ]]; then
     DIRECTORY=$BUILD
-fi
+else
+    DIRECTORY="${S3_BUILD_DIRECTORY}/${BUILD}"
+else
 
 if [[ "$OS" == 'Linux' && "$IS_RPM_DEPLOY" -eq "1" ]]; then
     RPMS=$(find ${GITHUB_WORKSPACE}/artifacts/RPMS -type f -name '*.rpm')
