@@ -29,14 +29,14 @@ fi
 
 %build
 cmake -DCMAKE_VERBOSE_MAKEFILE=ON .
-make nano_node %{?_smp_mflags}
+make bananode %{?_smp_mflags}
 make banano_rpc %{?_smp_mflags}
 
 %install
 if [ ! %{buildroot} = "/" ]; then %{__rm} -rf %{buildroot}; fi
 mkdir -p %{buildroot}/usr/bin
 mkdir -p %{buildroot}/etc/systemd/system/
-cp nano_node %{buildroot}/usr/bin/nano_node
+cp bananode %{buildroot}/usr/bin/bananode
 cp banano_rpc %{buildroot}/usr/bin/banano_rpc
 cp etc/systemd/nanocurrency.service %{buildroot}/etc/systemd/system/nanocurrency.service
 
@@ -45,7 +45,7 @@ if [ ! %{buildroot} = "/" ]; then %{__rm} -rf %{buildroot}; fi
 
 %files
 %defattr(755,root,root)
-%{_bindir}/nano_node
+%{_bindir}/bananode
 %{_bindir}/banano_rpc
 %attr(644,root,root) /etc/systemd/system/nanocurrency.service
 

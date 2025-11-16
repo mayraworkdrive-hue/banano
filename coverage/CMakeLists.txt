@@ -34,7 +34,7 @@ add_custom_target(
     '${PROJECT_SOURCE_DIR}/nano/load_test/*'
     '${PROJECT_SOURCE_DIR}/nano/ipc_flatbuffers_test/*'
     '${PROJECT_SOURCE_DIR}/nano/ipc_flatbuffers_lib/*'
-    '${PROJECT_SOURCE_DIR}/nano/nano_node/*'
+    '${PROJECT_SOURCE_DIR}/nano/bananode/*'
     '${PROJECT_SOURCE_DIR}/nano/nano_wallet/*'
     '${PROJECT_SOURCE_DIR}/nano/banano_rpc/*'
     '${PROJECT_SOURCE_DIR}/nano/rpc_test/*'
