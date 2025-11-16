@@ -19,7 +19,7 @@ TEST (bucketing, zero_index)
 TEST (bucketing, raw_index)
 {
 	nano::bucketing bucketing;
-	ASSERT_EQ (0, bucketing.bucket_index (nano::raw_ratio));
+	ASSERT_EQ (0, bucketing.bucket_index (nano::RAW_ratio));
 }
 
 TEST (bucketing, nano_index)

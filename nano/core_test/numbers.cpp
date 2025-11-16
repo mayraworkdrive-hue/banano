@@ -279,12 +279,12 @@ TEST (uint128_union, balance_format)
 TEST (uint128_union, decode_decimal)
 {
 	nano::amount amount;
-	ASSERT_FALSE (amount.decode_dec ("340282366920938463463374607431768211455", nano::raw_ratio));
+	ASSERT_FALSE (amount.decode_dec ("340282366920938463463374607431768211455", nano::RAW_ratio));
 	ASSERT_EQ (std::numeric_limits<nano::uint128_t>::max (), amount.number ());
-	ASSERT_TRUE (amount.decode_dec ("340282366920938463463374607431768211456", nano::raw_ratio));
-	ASSERT_TRUE (amount.decode_dec ("340282366920938463463374607431768211455.1", nano::raw_ratio));
-	ASSERT_TRUE (amount.decode_dec ("0.1", nano::raw_ratio));
-	ASSERT_FALSE (amount.decode_dec ("1", nano::raw_ratio));
+	ASSERT_TRUE (amount.decode_dec ("340282366920938463463374607431768211456", nano::RAW_ratio));
+	ASSERT_TRUE (amount.decode_dec ("340282366920938463463374607431768211455.1", nano::RAW_ratio));
+	ASSERT_TRUE (amount.decode_dec ("0.1", nano::RAW_ratio));
+	ASSERT_FALSE (amount.decode_dec ("1", nano::RAW_ratio));
 	ASSERT_EQ (1, amount.number ());
 	ASSERT_FALSE (amount.decode_dec ("340282366.920938463463374607431768211454", nano::BAN_ratio));
 	ASSERT_EQ (std::numeric_limits<nano::uint128_t>::max () - 1, amount.number ());

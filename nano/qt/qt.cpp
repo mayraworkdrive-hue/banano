@@ -1502,7 +1502,7 @@ std::string nano_qt::wallet::format_balance (nano::uint128_t const & balance) co
 {
 	auto balance_str = nano::amount (balance).format_balance (rendering_ratio, 3, false);
 	auto unit = std::string ("nano");
-	if (rendering_ratio == nano::raw_ratio)
+	if (rendering_ratio == nano::RAW_ratio)
 	{
 		unit = std::string ("raw");
 	}
@@ -1874,7 +1874,7 @@ nano_qt::advanced_actions::advanced_actions (nano_qt::wallet & wallet_a) :
 	QObject::connect (raw_unit, &QRadioButton::toggled, [this] () {
 		if (raw_unit->isChecked ())
 		{
-			this->wallet.change_rendering_ratio (nano::raw_ratio);
+			this->wallet.change_rendering_ratio (nano::RAW_ratio);
 			QSettings ().setValue (saved_ratio_key, ratio_group->id (raw_unit));
 		}
 	});
