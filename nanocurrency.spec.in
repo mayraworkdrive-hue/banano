@@ -1,7 +1,7 @@
 Name:                   bananocoin
 Version:                @VERSION@ 
 Release:                @RELEASE@%{?dist}
-Summary:                Nanocurrency Daemon
+Summary:                Bananocurrency Daemon
 License:                BSD-2-Clause
 URL:                    https://nano.org/
 Requires(pre):          /usr/sbin/useradd, /usr/bin/getent
@@ -53,7 +53,7 @@ if [ ! %{buildroot} = "/" ]; then %{__rm} -rf %{buildroot}; fi
 PATH="/usr/bin:/usr/sbin:/bin:/sbin:${PATH}"; export PATH
 mkdir -p /var/bananocoin/Nano
 getent group bananocoin >/dev/null || groupadd --system bananocoin || exit 1
-getent passwd bananocoin >/dev/null || useradd --system --create-home --home-dir /var/bananocoin --shell /bin/bash --comment "Nanocurrency Daemon user" --gid bananocoin bananocoin || exit 1
+getent passwd bananocoin >/dev/null || useradd --system --create-home --home-dir /var/bananocoin --shell /bin/bash --comment "Bananocurrency Daemon user" --gid bananocoin bananocoin || exit 1
 chown -R bananocoin:bananocoin /var/bananocoin
 chmod 700 /var/bananocoin
 
