@@ -31,7 +31,7 @@ TEST (bucketing, nano_index)
 TEST (bucketing, Knano_index)
 {
 	nano::bucketing bucketing;
-	ASSERT_EQ (49, bucketing.bucket_index (nano::Knano_ratio));
+	ASSERT_EQ (49, bucketing.bucket_index (nano::MBAN_ratio));
 }
 
 TEST (bucketing, max_index)
