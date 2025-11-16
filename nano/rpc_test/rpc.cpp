@@ -2367,7 +2367,7 @@ TEST (rpc, nano_to_raw)
 	auto node1 = add_ipc_enabled_node (system);
 	auto const rpc_ctx = add_rpc (system, node1);
 	boost::property_tree::ptree request1;
-	request1.put ("action", "nano_to_raw");
+	request1.put ("action", "bano_to_raw");
 	request1.put ("amount", "1");
 	auto response1 (wait_response (system, rpc_ctx, request1));
 	ASSERT_EQ (nano::BAN_ratio.convert_to<std::string> (), response1.get<std::string> ("amount"));
@@ -2895,7 +2895,7 @@ TEST (rpc, accounts_balances_with_errors)
 
 	// Adds a bad account string for getting an error response (the nano_ address checksum is wrong)
 	boost::property_tree::ptree entry;
-	auto const bad_account_number = "nano_3e3j5tkog48pnny9dmfzj1r16pg8t1e76dz5tmac6iq689wyjfpiij4txtd1";
+	auto const bad_account_number = "bano_3e3j5tkog48pnny9dmfzj1r16pg8t1e76dz5tmac6iq689wyjfpiij4txtd1";
 	entry.put ("", bad_account_number);
 	accounts_l.push_back (std::make_pair ("", entry));
 
