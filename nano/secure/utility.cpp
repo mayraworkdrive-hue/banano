@@ -32,16 +32,16 @@ std::filesystem::path nano::working_path (nano::networks network)
 			release_assert (false);
 			break;
 		case nano::networks::banano_dev_network:
-			result /= "NanoDev";
+			result /= "BananoDev";
 			break;
 		case nano::networks::banano_beta_network:
-			result /= "NanoBeta";
+			result /= "BananoBeta";
 			break;
 		case nano::networks::banano_live_network:
 			result /= "BananoData";
 			break;
 		case nano::networks::banano_test_network:
-			result /= "NanoTest";
+			result /= "BananoTest";
 			break;
 	}
 	return result;

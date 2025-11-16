@@ -1,12 +1,12 @@
 [Unit]
-Description=Nano Test Network Daemon
+Description=Banano Test Network Daemon
 After=network.target
 
 [Service]
 Type=simple
 User=bananocoin
-WorkingDirectory=/var/bananocoin/NanoTest
-ExecStart=/usr/bin/bananode --daemon --network=test --data_path=/var/bananocoin/NanoTest
+WorkingDirectory=/var/bananocoin/BananoTest
+ExecStart=/usr/bin/bananode --daemon --network=test --data_path=/var/bananocoin/BananoTest
 Restart=on-failure
 
 [Install]

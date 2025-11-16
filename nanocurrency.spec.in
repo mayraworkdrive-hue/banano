@@ -10,7 +10,7 @@ BuildRequires:          make, glibc-devel, glibc-headers
 Source:                 nano-%{version}.tar.gz
 
 %description
-This is bananocoin daemon.  Nano is a digital currency that is
+This is bananocoin daemon.  Banano is a digital currency that is
 peer-to-peer, decentralized, and trustless. This package includes
 the nano daemon, and a service.
 
@@ -51,7 +51,7 @@ if [ ! %{buildroot} = "/" ]; then %{__rm} -rf %{buildroot}; fi
 
 %pre
 PATH="/usr/bin:/usr/sbin:/bin:/sbin:${PATH}"; export PATH
-mkdir -p /var/bananocoin/Nano
+mkdir -p /var/bananocoin/Banano
 getent group bananocoin >/dev/null || groupadd --system bananocoin || exit 1
 getent passwd bananocoin >/dev/null || useradd --system --create-home --home-dir /var/bananocoin --shell /bin/bash --comment "Bananocurrency Daemon user" --gid bananocoin bananocoin || exit 1
 chown -R bananocoin:bananocoin /var/bananocoin
