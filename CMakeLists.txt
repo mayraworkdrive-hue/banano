@@ -166,9 +166,9 @@ set(CPACK_NSIS_PACKAGE_NAME
     "Nano"
     CACHE STRING "" FORCE)
 set(CPACK_PACKAGE_INSTALL_DIRECTORY
-    "nanocurrency"
+    "bananocoin"
     CACHE STRING "" FORCE)
-set(NANO_SERVICE "nanocurrency.service")
+set(NANO_SERVICE "bananocoin.service")
 set(NANO_PREFIX "")
 if("${ACTIVE_NETWORK}" MATCHES "nano_beta_network")
   project("nano-node-beta")
@@ -179,9 +179,9 @@ if("${ACTIVE_NETWORK}" MATCHES "nano_beta_network")
       "Nano-Beta"
       CACHE STRING "" FORCE)
   set(CPACK_PACKAGE_INSTALL_DIRECTORY
-      "nanocurrency-beta"
+      "bananocoin-beta"
       CACHE STRING "" FORCE)
-  set(NANO_SERVICE "nanocurrency-beta.service")
+  set(NANO_SERVICE "bananocoin-beta.service")
   set(NANO_PREFIX "Beta")
 elseif("${ACTIVE_NETWORK}" MATCHES "nano_test_network")
   project("nano-node-test")
@@ -192,9 +192,9 @@ elseif("${ACTIVE_NETWORK}" MATCHES "nano_test_network")
       "Nano-Test"
       CACHE STRING "" FORCE)
   set(CPACK_PACKAGE_INSTALL_DIRECTORY
-      "nanocurrency-test"
+      "bananocoin-test"
       CACHE STRING "" FORCE)
-  set(NANO_SERVICE "nanocurrency-test.service")
+  set(NANO_SERVICE "bananocoin-test.service")
   set(NANO_PREFIX "Test")
 endif()
 set(NANO_OSX_PACKAGE_NAME

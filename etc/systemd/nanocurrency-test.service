@@ -4,9 +4,9 @@ After=network.target
 
 [Service]
 Type=simple
-User=nanocurrency
-WorkingDirectory=/var/nanocurrency/NanoTest
-ExecStart=/usr/bin/bananode --daemon --network=test --data_path=/var/nanocurrency/NanoTest
+User=bananocoin
+WorkingDirectory=/var/bananocoin/NanoTest
+ExecStart=/usr/bin/bananode --daemon --network=test --data_path=/var/bananocoin/NanoTest
 Restart=on-failure
 
 [Install]
