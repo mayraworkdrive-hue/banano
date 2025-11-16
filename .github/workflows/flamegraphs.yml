@@ -60,7 +60,7 @@ jobs:
 
       - name: Upload Flamegraph
         if: steps.build.outcome == 'success'
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: flamegraph-${{ env.OUTPUT_FILE }}
           path: build/${{ env.OUTPUT_FILE }}
