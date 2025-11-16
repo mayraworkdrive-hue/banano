@@ -15,13 +15,13 @@ enum class networks : uint16_t
 {
 	invalid = 0x0,
 	// Low work parameters, publicly known genesis key, dev IP ports
-	nano_dev_network = 0x4241, // 'B', 'A'
+	banano_dev_network = 0x4241, // 'B', 'A'
 	// Normal work parameters, secret beta genesis key, beta IP ports
-	nano_beta_network = 0x4242, // 'B', 'B'
+	banano_beta_network = 0x4242, // 'B', 'B'
 	// Normal work parameters, secret live key, live IP ports
-	nano_live_network = 0x4258, // 'B', 'X'
+	banano_live_network = 0x4258, // 'B', 'X'
 	// Normal work parameters, secret test genesis key, test IP ports
-	nano_test_network = 0x4243, // 'B', 'C'
+	banano_test_network = 0x4243, // 'B', 'C'
 };
 
 std::string_view to_string (nano::networks);
@@ -220,19 +220,19 @@ public:
 		auto error{ false };
 		if (network_a == "live")
 		{
-			active_network = nano::networks::nano_live_network;
+			active_network = nano::networks::banano_live_network;
 		}
 		else if (network_a == "beta")
 		{
-			active_network = nano::networks::nano_beta_network;
+			active_network = nano::networks::banano_beta_network;
 		}
 		else if (network_a == "dev")
 		{
-			active_network = nano::networks::nano_dev_network;
+			active_network = nano::networks::banano_dev_network;
 		}
 		else if (network_a == "test")
 		{
-			active_network = nano::networks::nano_test_network;
+			active_network = nano::networks::banano_test_network;
 		}
 		else
 		{
@@ -245,13 +245,13 @@ public:
 	{
 		switch (current_network)
 		{
-			case nano::networks::nano_live_network:
+			case nano::networks::banano_live_network:
 				return "live";
-			case nano::networks::nano_beta_network:
+			case nano::networks::banano_beta_network:
 				return "beta";
-			case nano::networks::nano_dev_network:
+			case nano::networks::banano_dev_network:
 				return "dev";
-			case nano::networks::nano_test_network:
+			case nano::networks::banano_test_network:
 				return "test";
 			case networks::invalid:
 				break;
@@ -261,19 +261,19 @@ public:
 
 	bool is_live_network () const
 	{
-		return current_network == nano::networks::nano_live_network;
+		return current_network == nano::networks::banano_live_network;
 	}
 	bool is_beta_network () const
 	{
-		return current_network == nano::networks::nano_beta_network;
+		return current_network == nano::networks::banano_beta_network;
 	}
 	bool is_dev_network () const
 	{
-		return current_network == nano::networks::nano_dev_network;
+		return current_network == nano::networks::banano_dev_network;
 	}
 	bool is_test_network () const
 	{
-		return current_network == nano::networks::nano_test_network;
+		return current_network == nano::networks::banano_test_network;
 	}
 
 	/** Initial value is ACTIVE_NETWORK compile flag, but can be overridden by a CLI flag */
