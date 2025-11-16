@@ -67,6 +67,7 @@ public:
 	void bootstrap_status ();
 	void bootstrap_priorities ();
 	void bootstrap_reset ();
+	void delegators_decimal ();
 	void chain (bool successors = false);
 	void confirmation_active ();
 	void confirmation_history ();
@@ -82,6 +83,8 @@ public:
 	void key_create ();
 	void key_expand ();
 	void ledger ();
+	void mnano_to_raw (nano::uint128_t = nano::BAN_ratio);
+	void mnano_from_raw (nano::uint128_t = nano::BAN_ratio);
 	void nano_to_raw ();
 	void raw_to_nano ();
 	void node_id ();
@@ -93,10 +96,12 @@ public:
 	void pending ();
 	void pending_exists ();
 	void receivable ();
+	void raw_to_dec ();
 	void receivable_exists ();
 	void populate_backlog ();
 	void process ();
 	void pruned_exists ();
+	void representatives_decimal_millions ();
 	void receive ();
 	void receive_minimum ();
 	void receive_minimum_set ();
