@@ -15,13 +15,13 @@ enum class networks : uint16_t
 {
 	invalid = 0x0,
 	// Low work parameters, publicly known genesis key, dev IP ports
-	nano_dev_network = 0x5241, // 'R', 'A'
+	nano_dev_network = 0x4241, // 'B', 'A'
 	// Normal work parameters, secret beta genesis key, beta IP ports
-	nano_beta_network = 0x5242, // 'R', 'B'
+	nano_beta_network = 0x4242, // 'B', 'B'
 	// Normal work parameters, secret live key, live IP ports
-	nano_live_network = 0x5243, // 'R', 'C'
+	nano_live_network = 0x4258, // 'B', 'X'
 	// Normal work parameters, secret test genesis key, test IP ports
-	nano_test_network = 0x5258, // 'R', 'X'
+	nano_test_network = 0x4243, // 'B', 'C'
 };
 
 std::string_view to_string (nano::networks);
@@ -99,10 +99,10 @@ public:
 	{
 		if (is_live_network ())
 		{
-			default_node_port = 7075;
-			default_rpc_port = 7076;
-			default_ipc_port = 7077;
-			default_websocket_port = 7078;
+			default_node_port = 7071;
+			default_rpc_port = 7072;
+			default_ipc_port = 7073;
+			default_websocket_port = 7074;
 		}
 		else if (is_beta_network ())
 		{
@@ -282,9 +282,9 @@ public:
 	/** Current protocol version */
 	uint8_t const protocol_version = 0x15;
 	/** Minimum accepted protocol version */
-	uint8_t const protocol_version_min = 0x14;
+	uint8_t const protocol_version_min = 0x12;
 
 	/** Minimum accepted protocol version used when bootstrapping */
-	uint8_t const bootstrap_protocol_version_min = 0x14;
+	uint8_t const bootstrap_protocol_version_min = 0x12;
 };
 }
