@@ -68,7 +68,7 @@ std::shared_ptr<nano::state_block> & block1 ()
 						 .account (key1 ().pub)
 						 .previous (0)
 						 .representative (key1 ().pub)
-						 .balance (nano::nano_ratio)
+						 .balance (nano::BAN_ratio)
 						 .link (0)
 						 .sign (key1 ().prv, key1 ().pub)
 						 .work (0)
@@ -98,7 +98,7 @@ std::shared_ptr<nano::state_block> & block3 ()
 						 .account (key3 ().pub)
 						 .previous (0)
 						 .representative (key3 ().pub)
-						 .balance (nano::nano_ratio)
+						 .balance (nano::BAN_ratio)
 						 .link (0)
 						 .sign (key3 ().prv, key3 ().pub)
 						 .work (0)
@@ -126,7 +126,7 @@ TEST (buckets, insert_Knano)
 TEST (buckets, insert_Mxrb)
 {
 	nano::scheduler::buckets buckets;
-	buckets.push (1000, block1 (), nano::nano_ratio);
+	buckets.push (1000, block1 (), nano::BAN_ratio);
 	ASSERT_EQ (1, buckets.size ());
 	ASSERT_EQ (1, buckets.bucket_size (14));
 }
@@ -183,7 +183,7 @@ TEST (buckets, top_two)
 {
 	nano::scheduler::buckets buckets;
 	buckets.push (1000, block0 (), nano::Knano_ratio);
-	buckets.push (1, block1 (), nano::nano_ratio);
+	buckets.push (1, block1 (), nano::BAN_ratio);
 	ASSERT_EQ (block0 (), buckets.top ());
 	buckets.pop ();
 	ASSERT_EQ (block1 (), buckets.top ());
@@ -197,8 +197,8 @@ TEST (buckets, top_round_robin)
 	buckets.push (1000, blockzero (), 0);
 	ASSERT_EQ (blockzero (), buckets.top ());
 	buckets.push (1000, block0 (), nano::Knano_ratio);
-	buckets.push (1000, block1 (), nano::nano_ratio);
-	buckets.push (1100, block3 (), nano::nano_ratio);
+	buckets.push (1000, block1 (), nano::BAN_ratio);
+	buckets.push (1100, block3 (), nano::BAN_ratio);
 	buckets.pop (); // blockzero
 	EXPECT_EQ (block1 (), buckets.top ());
 	buckets.pop ();
@@ -234,7 +234,7 @@ TEST (buckets, trim_even)
 	buckets.push (1100, block2 (), nano::Knano_ratio);
 	ASSERT_EQ (1, buckets.size ());
 	ASSERT_EQ (block0 (), buckets.top ());
-	buckets.push (1000, block1 (), nano::nano_ratio);
+	buckets.push (1000, block1 (), nano::BAN_ratio);
 	ASSERT_EQ (2, buckets.size ());
 	ASSERT_EQ (block0 (), buckets.top ());
 	buckets.pop ();

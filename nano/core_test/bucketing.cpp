@@ -25,7 +25,7 @@ TEST (bucketing, raw_index)
 TEST (bucketing, nano_index)
 {
 	nano::bucketing bucketing;
-	ASSERT_EQ (14, bucketing.bucket_index (nano::nano_ratio));
+	ASSERT_EQ (14, bucketing.bucket_index (nano::BAN_ratio));
 }
 
 TEST (bucketing, Knano_index)
