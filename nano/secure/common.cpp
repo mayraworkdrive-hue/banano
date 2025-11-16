@@ -82,7 +82,7 @@ std::shared_ptr<nano::block> parse_block_from_genesis_data (std::string const & 
  */
 
 nano::keypair nano::dev::genesis_key{ dev_private_key_data };
-nano::network_params nano::dev::network_params{ nano::networks::nano_dev_network };
+nano::network_params nano::dev::network_params{ nano::networks::banano_dev_network };
 nano::ledger_constants & nano::dev::constants{ nano::dev::network_params.ledger };
 std::shared_ptr<nano::block> & nano::dev::genesis = nano::dev::constants.genesis;
 
@@ -94,13 +94,13 @@ nano::work_thresholds const & nano::work_thresholds_for_network (nano::networks 
 {
 	switch (network_type)
 	{
-		case nano::networks::nano_live_network:
+		case nano::networks::banano_live_network:
 			return nano::work_thresholds::publish_full;
-		case nano::networks::nano_beta_network:
+		case nano::networks::banano_beta_network:
 			return nano::work_thresholds::publish_beta;
-		case nano::networks::nano_dev_network:
+		case nano::networks::banano_dev_network:
 			return nano::work_thresholds::publish_dev;
-		case nano::networks::nano_test_network:
+		case nano::networks::banano_test_network:
 			return nano::work_thresholds::publish_test;
 		default:
 			release_assert (false, "invalid network");
@@ -189,25 +189,25 @@ nano::ledger_constants::ledger_constants (nano::work_thresholds & work, nano::ne
 	nano::account epoch_v2_signer;
 	switch (network_type)
 	{
-		case networks::nano_dev_network:
+		case networks::banano_dev_network:
 		{
 			genesis = nano_dev_genesis;
 			epoch_v2_signer = nano::dev::genesis_key.pub;
 		}
 		break;
-		case networks::nano_live_network:
+		case networks::banano_live_network:
 		{
 			genesis = nano_live_genesis;
 			epoch_v2_signer = nano::account::from_account ("bano_3qb6o6i1tkzr6jwr5s7eehfxwg9x6eemitdinbpi7u8bjjwsgqfj4wzser3x");
 		}
 		break;
-		case networks::nano_beta_network:
+		case networks::banano_beta_network:
 		{
 			genesis = nano_beta_genesis;
 			epoch_v2_signer = nano_beta_account;
 		}
 		break;
-		case networks::nano_test_network:
+		case networks::banano_test_network:
 		{
 			genesis = nano_test_genesis;
 			epoch_v2_signer = nano_test_account;
